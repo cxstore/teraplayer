@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>TeraBox Downloader</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script></head><body>
+<main>
+<h1>Play your<br>TeraBox video</h1>
+<p class="muted">Paste a share link. A short ad plays first.</p>
+<div class="field"><input id="link" type="url" placeholder="https://terabox.com/s/…" aria-label="TeraBox link">
+<button id="paste"><i data-lucide="clipboard"></i>Paste</button></div>
+<button id="watch" class="primary"><i data-lucide="play"></i><span>Watch Videos</span></button>
+<p id="msg" role="status"></p>
+<div id="join" class="quality"></div>
+<section id="result" hidden>
+<video id="video" controls playsinline preload="metadata"></video>
+<h2 id="title"></h2><p id="size" class="muted"></p>
+<button id="download" class="primary"><i data-lucide="download"></i>Download Video</button>
+<h3>Fast Stream</h3>
+<div class="quality"><button data-q="360p">360p</button><button data-q="480p">480p</button></div>
+</section></main><script src="/static/app.js"></script></body></html>

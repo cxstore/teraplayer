@@ -1,0 +1,4 @@
+aiohttp>=3.10,<4
+python-telegram-bot>=21,<23
+cryptography
+pymongo>=4.10,<5

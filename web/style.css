@@ -1,0 +1,17 @@
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,#14213a,#0d1020 55%,#1b1222) fixed;color:#eef0f6;font:16px/1.5 "Instrument Sans",system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:calc(28px + env(safe-area-inset-top)) 18px calc(32px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif}h1{font-size:2.3rem;line-height:1.05;margin:0}
+h2{font-size:1.15rem;margin:14px 0 0;overflow-wrap:anywhere}h3{margin:24px 0 8px;font-size:1rem}
+.muted{color:#9aa3b8;margin:6px 0 16px}
+.field{display:flex;gap:8px;background:#ffffff0d;border:1px solid #ffffff1c;border-radius:18px;padding:6px;margin-bottom:10px}
+input{flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;padding:0 10px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#ffffff14;color:inherit;font:600 1rem "Instrument Sans",sans-serif;transition:transform .2s ease-out,background .2s}
+button:active{transform:scale(.97)}button:disabled{opacity:.55}:focus-visible{outline:2px solid #ffb547}
+button svg{width:18px;height:18px}.primary{width:100%;min-height:52px;background:#ffb547;color:#1a1206}
+.loading svg{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#msg{min-height:24px;color:#8fe0b0}#msg.error{color:#ff9a9a}
+video{width:100%;aspect-ratio:16/9;background:#000;border-radius:20px;margin-bottom:2px}
+#download{margin-top:4px}.quality{display:flex;gap:8px}.quality button{flex:1}
+.quality button.on{background:#eef0f6;color:#0d1020}
+@media(prefers-reduced-motion:reduce){*{animation-duration:3s!important;transition:none!important}}

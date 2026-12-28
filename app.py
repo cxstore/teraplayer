@@ -301,7 +301,7 @@ async def lifecycle(app):
     await tg.updater.stop(); await tg.stop(); await tg.shutdown()
     await app["http"].close()
 
-async def index(_): return web.FileResponse("web/index.html")
+async def index(_): return web.FileResponse("web/index.html", headers={"Cache-Control": "no-store"})
 async def config(_): return web.json_response({"adOn": cfg["ad_on"] and cfg["zone"].isdigit(), "zone": cfg["zone"]})
 async def health(_): return web.Response(text="ok")
 

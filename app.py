@@ -141,9 +141,14 @@ async def resolve(req):
         return err("Your previous link is still processing.", 429)
     busy.add(uid)
     try:
-        async with req.app["http"].get(API, params={"url": link}) as r:
-            r.raise_for_status()
-            d = await r.json(content_type=None)
+        tries = [link]
+        if found := re.search(r"/s/([\w-]+)", link):  # mirror domains: retry as terabox.com
+            tries.append(f"https://www.terabox.com/s/{found[1]}")
+        for attempt in dict.fromkeys(tries):
+            async with req.app["http"].get(API, params={"url": attempt}) as r:
+                d = await r.json(content_type=None) if r.status == 200 else None
+            if isinstance(d, dict) and d.get("status") == "success":
+                break
     except asyncio.TimeoutError:
         return err("The video service timed out. Try again.", 504)
     except Exception:

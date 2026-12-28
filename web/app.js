@@ -27,7 +27,7 @@ async function showAd() {
   if (name === false) name = await prepare();
   ready = prepare().catch(() => false); // picks up admin changes for the next tap
   if (!name) return "";
-  await window[name]("pop"); // Monetag Rewarded Popup
+  await window[name](); // Monetag Rewarded Interstitial: timed banner with a close button
   return "Ad closed.";
 }
 async function resolve(link) {
@@ -69,7 +69,7 @@ $("paste").onclick = () => {
 };
 $("watch").onclick = async () => {
   if (busy) return;
-  const link = $("link").value.trim();
+  const raw = $("link").value.trim(), link = raw.match(/https?:\/\/\S+/i)?.[0] || raw;
   if (!valid(link)) return say("Paste a full link starting with http.", true);
   setBusy(true, "Loading ad"); say("");
   let note;
@@ -94,7 +94,11 @@ $("watch").onclick = async () => {
       say("This video was removed after 30 minutes. Process the link again.", true);
     }, 30 * 60 * 1000);
     say(data.count > 1 ? `Showing the first of ${data.count} files.` : "Video ready.");
-  } catch (e) { say(e.name === "TimeoutError" ? "Request timed out." : e.message || "Network error.", true); }
+  } catch (e) {
+    const why = e.name === "TimeoutError" ? "Request timed out." : e.message || "Network error.";
+    if (!$("join").children.length) { $("link").value = ""; $("link").focus(); why && say(`${why} Send the video link again.`, true); }
+    else say(why, true);
+  }
   setBusy(false);
 };
 $("download").onclick = async () => {

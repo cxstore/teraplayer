@@ -14,11 +14,9 @@ API = os.getenv("TERABOX_API", "https://downloader.froxtdevil.workers.dev/terabo
 TTL = 1800  # video links die after 30 minutes
 box = Fernet(urlsafe_b64encode(hashlib.sha256(BOT_TOKEN.encode()).digest()))
 
-cfg = {"ad_on": True, "block": os.getenv("ADSGRAM_BLOCK_ID", ""), "maint": False, "proxy": False, "channels": []}
+cfg = {"ad_on": True, "zone": os.getenv("MONETAG_ZONE_ID", ""), "maint": False, "proxy": False, "channels": []}
 tg = None
 API_HOST = urlparse(API).hostname
-# Add your AI bot's TeraBox mirror domains here if needed
-DOMAINS = ("terabox.com", "1024terabox.com", "teraboxapp.com", "terasharelink.com", "1024tera.com")
 busy = set()
 slots = asyncio.Semaphore(2)
 
@@ -36,11 +34,9 @@ def user_id(init_data):
         return None
     return json.loads(data["user"])["id"]
 
-def valid_link(url):
+def valid_link(url):  # any web link: the API decides whether it has a video
     p = urlparse(url)
-    host = (p.hostname or "").lower()
-    return p.scheme == "https" and any(host == d or host.endswith("." + d) for d in DOMAINS) \
-        and ("/s/" in p.path or "surl=" in p.query)
+    return p.scheme in ("http", "https") and bool(p.hostname) and len(url) < 2000
 
 def safe(url):
     return url if isinstance(url, str) and url.startswith("https://") \
@@ -140,7 +136,7 @@ async def resolve(req):
     except Exception:
         return err("Send a TeraBox link.")
     if not valid_link(link):
-        return err("That is not a valid TeraBox share link.")
+        return err("Send a full link starting with http.")
     if uid in busy:
         return err("Your previous link is still processing.", 429)
     busy.add(uid)
@@ -230,8 +226,8 @@ async def panel():
     users = await db.users.count_documents({})
     stats = await db.cfg.find_one({"_id": 2}) or {}
     chans = ", ".join(str(c["id"]) for c in cfg["channels"]) or "none"
-    text = (f"Admin panel\nUsers: {users}\nVideos: {stats.get('videos', 0)}\nAd block: {cfg['block'] or 'not set'}\n"
-            f"Channels: {chans}\n\n/addchannel @name (private: id invite_link)\n/delchannel id\n/setad blockId\n"
+    text = (f"Admin panel\nUsers: {users}\nVideos: {stats.get('videos', 0)}\nMonetag zone: {cfg['zone'] or 'not set'}\n"
+            f"Channels: {chans}\n\n/addchannel @name (private: id invite_link)\n/delchannel id\n/setad zoneId\n"
             "/block userId\n/unblock userId\n/broadcast (reply to a message)")
     kb = [[Btn(f"Ad: {'ON' if cfg['ad_on'] else 'OFF'}", callback_data="ad_on")],
           [Btn(f"Maintenance: {'ON' if cfg['maint'] else 'OFF'}", callback_data="maint")],
@@ -280,7 +276,7 @@ async def admin(update: Update, ctx):
         elif cmd == "delchannel":
             cfg["channels"] = [c for c in cfg["channels"] if str(c["id"]) != a[0]]
         elif cmd == "setad":
-            cfg["block"] = a[0]
+            cfg["zone"] = str(int(a[0]))
         else:
             await db.users.update_one({"_id": int(a[0])}, {"$set": {"blocked": cmd == "block"}}, upsert=True)
         await save()
@@ -306,7 +302,7 @@ async def lifecycle(app):
     await app["http"].close()
 
 async def index(_): return web.FileResponse("web/index.html")
-async def config(_): return web.json_response({"adOn": cfg["ad_on"] and bool(cfg["block"]), "blockId": cfg["block"]})
+async def config(_): return web.json_response({"adOn": cfg["ad_on"] and cfg["zone"].isdigit(), "zone": cfg["zone"]})
 async def health(_): return web.Response(text="ok")
 
 logging.basicConfig(level=logging.INFO)

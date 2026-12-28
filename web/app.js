@@ -1,22 +1,34 @@
 const tg = window.Telegram.WebApp, $ = id => document.getElementById(id);
 tg.ready(); tg.expand(); lucide.createIcons();
-let ad, data, hls, busy = false, lastLink = "", retried = false;
+let data, hls, busy = false, lastLink = "", retried = false;
 const say = (text, bad) => { $("msg").textContent = text; $("msg").className = bad ? "error" : ""; };
-const valid = v => { try { const u = new URL(v);
-  return u.protocol === "https:" && /(^|\.)(1024)?(tera(box(app)?|sharelink)?)\.com$/.test(u.hostname)
-    && (u.pathname.includes("/s/") || u.searchParams.has("surl")); } catch { return false; } };
+const valid = v => v.length < 2000 && /^https?:\/\/\S+\.\S+$/i.test(v);
 function setBusy(on, label) {
   busy = on; const b = $("watch"); b.disabled = on; b.classList.toggle("loading", on);
   b.innerHTML = `<i data-lucide="${on ? "loader-circle" : "play"}"></i><span>${label || "Watch Videos"}</span>`;
   lucide.createIcons();
 }
+// Config and SDK are loaded ahead of time: a popup must open right after the tap
+async function prepare() {
+  const c = await (await fetch("/config", { cache: "no-store" })).json();
+  if (!c.adOn) return null;
+  const name = `show_${c.zone}`;
+  if (!window[name]) await new Promise((ok, fail) => {
+    const el = document.createElement("script");
+    el.src = "https://libtl.com/sdk.js"; el.dataset.zone = c.zone; el.dataset.sdk = name;
+    el.onload = ok; el.onerror = () => { el.remove(); fail(); };
+    document.head.append(el);
+  });
+  return name;
+}
+let ready = prepare().catch(() => false);
 async function showAd() {
-    const c = await (await fetch("/config", { cache: "no-store" })).json();
-  if (!c.adOn) return "";
-  if (ad?.id !== c.blockId) ad = { id: c.blockId, c: window.Adsgram.init({ blockId: c.blockId }) };
-  await ad.c.show();
-  // Interstitial resolves on skip/close too, so never claim "completed" for it
-  return ad.id.startsWith("int-") ? "Ad closed." : "Ad watched.";
+  let name = await ready;
+  if (name === false) name = await prepare();
+  ready = prepare().catch(() => false); // picks up admin changes for the next tap
+  if (!name) return "";
+  await window[name]("pop"); // Monetag Rewarded Popup
+  return "Ad closed.";
 }
 async function resolve(link) {
   const r = await fetch("/api/resolve", { method: "POST", signal: AbortSignal.timeout(50000),
@@ -58,13 +70,13 @@ $("paste").onclick = () => {
 $("watch").onclick = async () => {
   if (busy) return;
   const link = $("link").value.trim();
-  if (!valid(link)) return say("Enter a valid TeraBox share link.", true);
+  if (!valid(link)) return say("Paste a full link starting with http.", true);
   setBusy(true, "Loading ad"); say("");
   let note;
   try { note = await showAd(); }
-  catch (r) {
+  catch {
     setBusy(false);
-    return say(r?.error === false ? "Ad skipped. Watch it to continue." : "No ad is available right now. Try again shortly.", true);
+    return say("The ad did not play. Try again shortly.", true);
   }
   setBusy(true, "Getting video"); say(note);
   try {
@@ -85,10 +97,17 @@ $("watch").onclick = async () => {
   } catch (e) { say(e.name === "TimeoutError" ? "Request timed out." : e.message || "Network error.", true); }
   setBusy(false);
 };
-$("download").onclick = () => {
-  if (tg.isVersionAtLeast("8.0")) tg.downloadFile({ url: data.download, file_name: data.title },
-    ok => say(ok ? "Download requested." : "Download cancelled.", !ok));
-  else tg.openLink(data.download);
+$("download").onclick = async () => {
+  if (busy || !data?.download) return;
+  const item = data, btn = $("download");
+  busy = true; btn.disabled = true; say("Loading ad…");
+  try {
+    await showAd();
+    if (tg.isVersionAtLeast("8.0")) tg.downloadFile({ url: item.download, file_name: item.title },
+      ok => say(ok ? "Download requested." : "Download cancelled.", !ok));
+    else tg.openLink(item.download);
+  } catch { say("The ad did not play, so the download did not start. Try again.", true); }
+  busy = false; btn.disabled = false;
 };
 document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => {
   document.querySelectorAll("[data-q]").forEach(x => x.classList.toggle("on", x === b));
